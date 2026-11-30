@@ -928,8 +928,27 @@
       window.PoppyAudio?.correct(currentRoundIndex);
       haptic([12, 34, 16]);
       gameInstructionText.textContent = PRAISE_TEXT[currentRoundIndex % PRAISE_TEXT.length];
-      // Let the child see the answer she chose before anything moves.
-      rewardTimer = window.setTimeout(showReward, FAST ? 60 : 1600);
+      // Say the letter, number, or animal right away, then reveal the reward.
+      const confirmKeys = currentRound.reward.keys;
+      if (FAST) {
+        rewardTimer = window.setTimeout(() => showReward(true), 60);
+      } else {
+        let spoken = false;
+        let minimumDone = false;
+        let shown = false;
+        const revealReward = () => {
+          if (shown || !roundResolved || currentScreen !== "game") return;
+          shown = true;
+          window.clearTimeout(rewardTimer);
+          showReward(true);
+        };
+        const maybeReveal = () => {
+          if (minimumDone && spoken) revealReward();
+        };
+        window.PoppyAudio?.narrateSequence(confirmKeys, () => { spoken = true; maybeReveal(); });
+        window.setTimeout(() => { minimumDone = true; maybeReveal(); }, 1500);
+        rewardTimer = window.setTimeout(revealReward, 7000);
+      }
     } else {
       button.classList.add("wrong");
       window.PoppyAudio?.miss();
@@ -951,7 +970,7 @@
     }
   }
 
-  function showReward() {
+  function showReward(alreadySpoken = false) {
     const round = currentRound;
     if (!round || !roundResolved || currentScreen !== "game") return;
     const reward = round.reward;
@@ -968,7 +987,7 @@
       return;
     }
     let finished = false;
-    let audioDone = false;
+    let audioDone = alreadySpoken;
     let minDone = false;
     const finish = () => {
       if (finished) return;
@@ -979,9 +998,11 @@
     const maybeFinish = () => {
       if (audioDone && minDone) finish();
     };
-    window.PoppyAudio?.narrateSequence(reward.keys, () => { audioDone = true; maybeFinish(); });
+    if (!alreadySpoken) {
+      window.PoppyAudio?.narrateSequence(reward.keys, () => { audioDone = true; maybeFinish(); });
+    }
     // Keep the reward card up long enough to read, even when the clip is short.
-    window.setTimeout(() => { minDone = true; maybeFinish(); }, 2400);
+    window.setTimeout(() => { minDone = true; maybeFinish(); }, 2200);
     rewardTimer = window.setTimeout(finish, 12000);
   }
 
