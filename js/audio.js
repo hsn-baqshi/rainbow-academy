@@ -97,7 +97,7 @@
 
   function playNarrationClip(key, onFinished, options = {}) {
     if (!options.keepSequence) stopNarration();
-    if (!enabled || !/^[a-z0-9-]+$/.test(key)) {
+    if (!enabled || !/^[A-Za-z0-9-]+$/.test(key)) {
       onFinished?.();
       return;
     }

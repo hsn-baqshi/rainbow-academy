@@ -1,4 +1,4 @@
-const CACHE_NAME = "rainbow-academy-v3";
+const CACHE_NAME = "rainbow-academy-v4";
 const GAME_FILES = [
   "./",
   "./index.html",
