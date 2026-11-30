@@ -1349,6 +1349,55 @@ body[data-screen="stickers"] .scene-wash { opacity: 1; background: linear-gradie
 .group-icons i { font-style: normal; filter: drop-shadow(0 1px 0 #fff); }
 .choice-button.correct { border-color: #fff6c4; background: linear-gradient(150deg, #fffbe3, #dff6d9); color: #4e8f58; box-shadow: 0 6px 0 rgba(88,139,92,.16), 0 0 0 6px rgba(255,244,168,.35), 0 12px 26px rgba(92,59,85,.12); transform: scale(1.06); animation: correctNod .55s ease-out; }
 .choice-button.wrong { border-color: #ffd6d1; background: #fff1ec; animation: abcWrong .38s ease-in-out; }
+
+/* The answer stays put, grows, and gets a tick before the reward card arrives. */
+.round-choices.answered .choice-button { pointer-events: none; }
+.round-choices.answered .choice-button:not(.correct) { opacity: .42; filter: saturate(.6); transform: scale(.92); }
+.choice-button.correct { z-index: 2; }
+.choice-check { position: absolute; top: -13px; right: -13px; width: 42px; height: 42px; display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#9fe0a9, #62bb78); color: #fff; font-size: 24px; font-weight: 900; box-shadow: 0 4px 10px rgba(58,120,72,.28); animation: checkPop .42s cubic-bezier(.2,1.6,.45,1) both; }
+.choice-button.hint { outline: 5px solid #ffd76c; outline-offset: 5px; animation: hintGlow 1.15s ease-in-out infinite; }
+.choice-button.hint::before { content: "★"; position: absolute; top: -17px; right: -12px; width: 34px; height: 34px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: linear-gradient(#ffe9a3, #f9c74f); color: #fff; font-size: 17px; box-shadow: 0 3px 8px rgba(160,110,40,.3); animation: hintStar 1.1s ease-in-out infinite; }
+.round-choices.has-hint .choice-button:not(.hint) { opacity: .6; }
+.demo-hand { display: none; }
+
+/* Distinct answer skins give every level its own personality. */
+.round-choices.skin-bubbles .choice-button:not(.choice-picture):not(.correct):not(.wrong),
+.round-choices.skin-balloons .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-radius: 50%; }
+.round-choices.skin-bubbles .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-color: rgba(255,255,255,.9); background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.96), rgba(255,211,235,.7) 44%, rgba(201,225,255,.6)); box-shadow: inset 0 -12px 20px rgba(255,255,255,.35), 0 7px 0 rgba(120,90,160,.1), 0 16px 28px rgba(90,60,110,.14); }
+.round-choices.skin-bubbles .choice-button:nth-child(2n) { animation-delay: -1.4s; }
+.round-choices.skin-bubbles .choice-button:nth-child(3n) { animation-delay: -2.6s; }
+.round-choices.skin-balloons .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-color: #fff; background: radial-gradient(circle at 34% 24%, #fff9fd, #ffd0e4 52%, #f3a4c8); box-shadow: inset 0 -10px 16px rgba(188,90,140,.14), 0 8px 0 rgba(150,80,120,.12), 0 18px 30px rgba(90,60,110,.14); }
+.round-choices.skin-balloons .choice-button:not(.choice-picture)::after { content: ""; position: absolute; bottom: -24px; left: 50%; width: 2px; height: 24px; background: linear-gradient(rgba(160,120,150,.65), rgba(160,120,150,.05)); transform: translateX(-50%); }
+.round-choices.skin-balloons .choice-button:nth-child(2n) { animation-delay: -1.1s; }
+.round-choices.skin-flowers .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-radius: 48% 48% 46% 46%; background: radial-gradient(circle at 50% 42%, #fffaf1 0 42%, #ffe2f0 43% 70%, #ffcde3 71%); box-shadow: 0 0 0 10px rgba(255,224,240,.55), 0 0 0 16px rgba(255,240,248,.5), 0 8px 0 rgba(166,110,140,.1), 0 16px 28px rgba(90,60,110,.12); }
+.round-choices.skin-stars .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-radius: 34%; background: radial-gradient(circle at 36% 28%, #fffdf0, #ffe7a6 54%, #ffd06e); box-shadow: 0 0 0 5px rgba(255,247,205,.7), 0 8px 0 rgba(178,132,50,.14), 0 16px 28px rgba(120,84,40,.14); animation: starGlow 2.8s ease-in-out infinite; }
+.round-choices.skin-stars .choice-button:nth-child(2n) { animation-delay: -1.4s; }
+.round-choices.skin-butterflies .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-radius: 50% 50% 42% 42%; background: linear-gradient(150deg, #fff7fd, #f1d8ff 55%, #d9c2f7); box-shadow: -14px 4px 0 -4px rgba(244,190,225,.75), 14px 4px 0 -4px rgba(244,190,225,.75), 0 9px 0 rgba(130,95,160,.1), 0 16px 28px rgba(90,60,110,.12); }
+.round-choices.skin-butterflies .choice-button:nth-child(2n) { animation-delay: -1.5s; }
+.round-choices.skin-shells .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-radius: 52% 52% 44% 44%; background: repeating-radial-gradient(circle at 50% 118%, #fff4fb 0 12px, #ffd9ec 13px 20px, #ffeaf5 21px 28px); box-shadow: inset 0 -8px 16px rgba(220,140,180,.16), 0 8px 0 rgba(160,100,140,.1), 0 16px 28px rgba(90,60,110,.12); }
+.round-choices.skin-gems .choice-button:not(.choice-picture):not(.correct):not(.wrong) { border-radius: 26px; background: linear-gradient(155deg, #f2fbff, #c9ecdf 46%, #a9dcc9); box-shadow: inset 0 5px 10px rgba(255,255,255,.7), inset 0 -10px 16px rgba(70,140,115,.14), 0 9px 0 rgba(60,120,100,.12), 0 18px 30px rgba(50,100,85,.14); }
+.round-choices.skin-flowers .choice-button:nth-child(2n),
+.round-choices.skin-stars .choice-button:nth-child(2n),
+.round-choices.skin-butterflies .choice-button:nth-child(2n),
+.round-choices.skin-shells .choice-button:nth-child(2n),
+.round-choices.skin-gems .choice-button:nth-child(2n) { color: #98507f; }
+
+.choice-picture { overflow: visible; }
+.choice-picture img { border-radius: inherit; }
+.round-choices[class*="skin-"] .choice-button.choice-group:not(.correct):not(.wrong) { border-radius: 999px; }
+
+.letter-target, .numeral-target { padding: 10px 30px 14px; border-radius: 36px; background: rgba(255,255,255,.82); box-shadow: 0 10px 26px rgba(110,70,105,.14), inset 0 0 0 5px rgba(255,255,255,.95); animation: targetGlow 3.6s ease-in-out infinite; }
+.letter-target .target-caption, .numeral-target .target-caption { background: transparent; box-shadow: none; padding: 0; }
+
+@keyframes checkPop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes hintGlow { 0%, 100% { box-shadow: 0 7px 0 rgba(153,106,68,.17), 0 0 0 0 rgba(255,205,90,.55), 0 12px 24px rgba(92,59,85,.11); } 50% { box-shadow: 0 7px 0 rgba(153,106,68,.17), 0 0 0 13px rgba(255,205,90,0), 0 12px 24px rgba(92,59,85,.11); } }
+@keyframes handTap { 0%, 100% { transform: translate(-50%, 0) rotate(-4deg); } 50% { transform: translate(-50%, 10px) rotate(4deg); } }
+@keyframes hintStar { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.08); } }
+@keyframes targetGlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes bubbleFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
+@keyframes balloonBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-11px) rotate(2deg); } }
+@keyframes starGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.07); } }
+@keyframes butterflyFlutter { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
 .round-reward { width: min(92vw, 690px); padding: 14px 24px; display: flex; align-items: center; justify-content: center; gap: clamp(15px, 2.6vw, 30px); border: 5px solid #fff; border-radius: 36px; background: linear-gradient(145deg, rgba(255,251,241,.98), rgba(255,232,246,.97)); box-shadow: 0 9px 0 rgba(147,91,121,.13), 0 18px 38px rgba(88,53,87,.15); opacity: 0; transform: translateY(16px) scale(.9); }
 .round-reward.show { animation: rewardIn .45s cubic-bezier(.2,1.35,.45,1) forwards; opacity: 1; }
 .reward-visual { flex: 0 0 auto; display: grid; place-items: center; }

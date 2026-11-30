@@ -91,6 +91,16 @@
     },
   ];
 
+  // Every level gets its own six-round recipe so no two levels feel the same.
+  // L = find a letter, P = picture beginning, I = big/little match,
+  // N = find a number, C = count, G = star group, A = animal sound, F = animal name.
+  const LEVEL_PLANS = [
+    "LCLALC", "PAPCLA", "ILNCGL", "LAFGNC",
+    "IPNLAG", "CLGIPA", "PNLAIC", "AICPGL",
+    "NLPIAG", "GPIFCA", "LINPGA", "PGAINC",
+  ];
+  const CHOICE_SKINS = ["cards", "bubbles", "flowers", "balloons", "stars", "butterflies", "shells", "gems"];
+
   const screens = {
     home: $("#home-screen"), map: $("#map-screen"), levels: $("#levels-screen"),
     game: $("#game-screen"), stickers: $("#stickers-screen"),
@@ -151,6 +161,7 @@
   let roundResolved = false;
   let rewardTimer = 0;
   let promptTimer = 0;
+  let hintTimer = 0;
   let activityRun = 0;
   let celebrationContext = null;
 
@@ -206,12 +217,11 @@
   }
 
   function landUnlocked(land) {
-    return land === 0 || completedLevels(land - 1) >= 6;
+    return land === 0 || completedLevels(land - 1) >= 4;
   }
 
   function levelUnlocked(land, level) {
-    if (!landUnlocked(land)) return false;
-    return level === 0 || starsFor(land, level - 1) > 0;
+    return landUnlocked(land);
   }
 
   function nextTarget() {
@@ -308,6 +318,7 @@
   }
 
   function choiceCountFor(level) {
+    if (level === 0) return 2;
     return level >= 4 ? 4 : 3;
   }
 
@@ -352,18 +363,17 @@
     }));
   }
 
-  function buildLetterRound(land, level, pool, count, random) {
+  function buildLetterRound(land, level, pool, count, random, forcedType) {
     const picturePool = pool.filter((item) => item.image);
-    let type = "find";
-    if (level >= 4 && random() < 0.34) type = "little";
-    else if (level >= 1 && picturePool.length >= count && random() < 0.34) type = "picture";
+    let type = forcedType || "find";
+    if (type === "picture" && picturePool.length < count) type = "find";
     if (type === "picture") {
       const target = pick(picturePool, random);
       return {
         kind: "letter-picture", mode: "letters", answer: target.letter,
         promptKeys: ["picture-begin", `say-${target.letter}`],
         instruction: `Which picture begins with ${target.letter}?`,
-        targetLetter: target.letter, targetCaption: "begins with",
+        targetLetter: target.letter, targetCaption: "starts with",
         choices: pictureChoices(target, picturePool, count, random),
         reward: {
           keys: [`say-${target.letter}`, `word-say-${target.letter}`],
@@ -377,9 +387,9 @@
     if (type === "little") {
       return {
         kind: "letter-little", mode: "letters", answer: target.letter,
-        promptKeys: ["find-little", `say-${target.letter}`],
+        promptKeys: [`say-${target.letter}`, "find-little"],
         instruction: `Find the little ${target.lower}`,
-        targetLetter: target.letter, targetCaption: "big letter",
+        targetLetter: target.letter, targetCaption: "find its little twin",
         choices: letterChoices(target, pool, count, random, "little"),
         reward: {
           keys: [`say-${target.letter}`, `word-say-${target.letter}`],
@@ -391,9 +401,9 @@
     }
     return {
       kind: "letter-find", mode: "letters", answer: target.letter,
-      promptKeys: [`find-letter-${target.letter}`],
-      instruction: `Find the letter ${target.letter}`,
-      targetLetter: null,
+      promptKeys: [`say-${target.letter}`, "tap-same"],
+      instruction: `Tap the same letter — ${target.letter}`,
+      targetLetter: target.letter, targetCaption: "tap the same",
       choices: letterChoices(target, pool, count, random, "find"),
       reward: {
         keys: [`say-${target.letter}`, `word-say-${target.letter}`],
@@ -404,10 +414,10 @@
     };
   }
 
-  function buildNumberRound(land, level, pool, animals, count, random) {
+  function buildNumberRound(land, level, pool, animals, count, random, forcedType) {
     const target = pick(pool, random);
     const animal = pick(animals, random);
-    const type = random() < 0.58 ? "count" : (random() < 0.55 ? "find" : "group");
+    const type = forcedType || "count";
     if (type === "count") {
       return {
         kind: "count", mode: "numbers", answer: target,
@@ -427,7 +437,7 @@
         kind: "group", mode: "numbers", answer: target,
         promptKeys: ["find-this-many", `number-${target}`],
         instruction: `Find ${target} stars`,
-        targetNumber: target,
+        targetNumber: target, targetCaption: "find this many",
         choices: numberChoices(target, pool, count, random),
         reward: {
           keys: [`count-answer-${target}`],
@@ -439,7 +449,8 @@
     }
     return {
       kind: "find-number", mode: "numbers", answer: target,
-      promptKeys: [`find-number-${target}`], instruction: `Find the number ${target}`,
+      promptKeys: [`number-${target}`, "tap-same"], instruction: `Tap the same number — ${target}`,
+      targetNumber: target, targetCaption: "tap the same",
       choices: numberChoices(target, pool, count, random),
       reward: {
         keys: [`number-${target}`],
@@ -450,9 +461,9 @@
     };
   }
 
-  function buildAnimalRound(land, level, animals, count, random) {
+  function buildAnimalRound(land, level, animals, count, random, forcedType) {
     const target = pick(animals, random);
-    const type = random() < 0.62 ? "sound" : "find";
+    const type = forcedType || (random() < 0.62 ? "sound" : "find");
     if (type === "sound") {
       return {
         kind: "animal-sound", mode: "animals", answer: target.id,
@@ -488,12 +499,22 @@
     const numbers = activeNumberPool(land, levelIndex);
     const animals = activeAnimalPool(land, levelIndex);
     const count = choiceCountFor(levelIndex);
+    const plan = LEVEL_PLANS[levelIndex % LEVEL_PLANS.length];
+    const skin = CHOICE_SKINS[(landIndex * 3 + levelIndex) % CHOICE_SKINS.length];
     const rounds = [];
     for (let index = 0; index < ROUNDS_PER_LEVEL; index += 1) {
-      const mode = land.pattern[(index + levelIndex) % land.pattern.length];
-      if (mode === "letters") rounds.push(buildLetterRound(land, levelIndex, letters, count, random));
-      else if (mode === "numbers") rounds.push(buildNumberRound(land, levelIndex, numbers, animals, count, random));
-      else rounds.push(buildAnimalRound(land, levelIndex, animals, count, random));
+      const code = plan[index % plan.length];
+      let round;
+      if (code === "L") round = buildLetterRound(land, levelIndex, letters, count, random, "find");
+      else if (code === "P") round = buildLetterRound(land, levelIndex, letters, count, random, "picture");
+      else if (code === "I") round = buildLetterRound(land, levelIndex, letters, count, random, "little");
+      else if (code === "N") round = buildNumberRound(land, levelIndex, numbers, animals, count, random, "find");
+      else if (code === "C") round = buildNumberRound(land, levelIndex, numbers, animals, count, random, "count");
+      else if (code === "G") round = buildNumberRound(land, levelIndex, numbers, animals, count, random, "group");
+      else if (code === "F") round = buildAnimalRound(land, levelIndex, animals, count, random, "find");
+      else round = buildAnimalRound(land, levelIndex, animals, count, random, "sound");
+      round.skin = skin;
+      rounds.push(round);
     }
     return rounds;
   }
@@ -663,11 +684,11 @@
         if (landUnlocked(index)) openLevels(index);
         else {
           window.PoppyAudio?.ensureContext();
-          narrate("locked");
+          narrate("land-locked");
           button.classList.remove("nudge");
           void button.offsetWidth;
           button.classList.add("nudge");
-          announce("This land is locked. Finish six levels in the land before it to open it.");
+          announce("This land is locked. Finish four levels in the land before it to open it.");
         }
       });
       button.addEventListener("pointerdown", (event) => sparkleAt(event.clientX, event.clientY, 4, 42));
@@ -679,17 +700,19 @@
     levelEyebrow.textContent = `Land ${currentLandIndex + 1} · ${land.focus}`;
     levelTitle.textContent = land.name;
     levelSubtitle.textContent = land.subtitle;
+    const nextLevel = Array.from({ length: LEVELS_PER_LAND }, (_, level) => level)
+      .find((level) => starsFor(currentLandIndex, level) === 0);
     levelList.innerHTML = Array.from({ length: LEVELS_PER_LAND }, (_, level) => {
       const unlocked = levelUnlocked(currentLandIndex, level);
       const stars = starsFor(currentLandIndex, level);
       const earned = stars > 0;
-      const playable = unlocked && !earned;
+      const isNext = level === nextLevel;
       return `
-        <button class="level-button academy-level-card ${unlocked ? "" : "level-locked"} ${earned ? "level-complete" : ""} ${playable ? "level-next" : ""}" type="button" data-level="${level}" ${unlocked ? "" : 'aria-disabled="true"'} aria-label="Level ${level + 1}. ${earned ? "Three stars earned." : unlocked ? "Ready to play." : "Locked."}">
+        <button class="level-button academy-level-card ${unlocked ? "" : "level-locked"} ${earned ? "level-complete" : ""} ${isNext ? "level-next" : ""}" type="button" data-level="${level}" ${unlocked ? "" : 'aria-disabled="true"'} aria-label="Level ${level + 1}. ${earned ? "Three stars earned." : "Ready to play."}">
           <span class="academy-level-number">${level + 1}</span>
           <span class="academy-level-label">Level ${level + 1}</span>
           <span class="academy-level-stars ${earned ? "earned" : ""}" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          ${playable ? '<span class="academy-level-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></span>' : ""}
+          ${isNext ? '<span class="academy-level-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></span>' : ""}
           ${unlocked ? "" : '<span class="academy-level-lock" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-lock"></use></svg></span>'}
         </button>`;
     }).join("");
@@ -721,6 +744,7 @@
     roundResolved = false;
     window.clearTimeout(promptTimer);
     window.clearTimeout(rewardTimer);
+    window.clearTimeout(hintTimer);
     window.PoppyAudio?.stopNarration();
     gameScreen.dataset.land = LANDS[landIndex].id;
     document.body.dataset.landTheme = LANDS[landIndex].id;
@@ -743,10 +767,11 @@
     currentRound = currentRounds[currentRoundIndex];
     window.clearTimeout(promptTimer);
     window.clearTimeout(rewardTimer);
+    window.clearTimeout(hintTimer);
     roundReward.hidden = true;
     roundReward.classList.remove("show");
     roundChoices.hidden = false;
-    roundChoices.className = "round-choices";
+    roundChoices.className = `round-choices skin-${currentRound.skin || "cards"}`;
     roundTarget.className = "round-target";
     roundTarget.innerHTML = "";
     updateRoundProgress();
@@ -756,6 +781,7 @@
     renderTarget(currentRound);
     renderChoices(currentRound);
     promptTimer = window.setTimeout(playPrompt, FAST ? 40 : 380);
+    scheduleHint();
   }
 
   function updateRoundProgress() {
@@ -787,14 +813,14 @@
       roundTarget.appendChild(caption);
       return;
     }
-    if (round.kind === "group") {
+    if (round.targetNumber) {
       roundTarget.classList.add("numeral-target");
-      roundTarget.innerHTML = `<span class="target-caption">Find this many</span><strong class="big-numeral">${round.targetNumber}</strong>`;
+      roundTarget.innerHTML = `<span class="target-caption">${round.targetCaption || "find this many"}</span><strong class="big-numeral">${round.targetNumber}</strong>`;
       return;
     }
     if (round.targetLetter) {
       roundTarget.classList.add("letter-target");
-      roundTarget.innerHTML = `<span class="target-caption">${round.targetCaption}</span><strong class="target-letter">${round.targetLetter}</strong>`;
+      roundTarget.innerHTML = `<span class="target-caption">${round.targetCaption || "tap the same"}</span><strong class="target-letter">${round.targetLetter}</strong>`;
       return;
     }
     roundTarget.classList.add("listen-target");
@@ -870,18 +896,40 @@
     narrate(currentPromptKeys);
   }
 
+  function scheduleHint() {
+    window.clearTimeout(hintTimer);
+    if (FAST || currentLevelIndex !== 0 || currentRoundIndex > 1) return;
+    hintTimer = window.setTimeout(() => {
+      if (roundResolved || currentScreen !== "game" || !currentRound) return;
+      const correct = roundChoices.querySelector('.choice-button[data-correct="true"]');
+      if (!correct || correct.classList.contains("hint")) return;
+      correct.classList.add("hint");
+      roundChoices.classList.add("has-hint");
+      narrate("tap-same");
+    }, 4500);
+  }
+
   function handleChoice(button, value) {
     if (roundResolved || !currentRound) return;
     if (value === currentRound.answer) {
       roundResolved = true;
+      window.clearTimeout(hintTimer);
       button.classList.add("correct");
+      const check = document.createElement("span");
+      check.className = "choice-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      button.appendChild(check);
+      roundChoices.classList.add("answered");
       [...roundChoices.children].forEach((choice) => { choice.disabled = true; });
       const bounds = button.getBoundingClientRect();
       burstAround(button, 12);
       floatJoy("✦", bounds.left + bounds.width / 2, bounds.top + 20, 3);
       window.PoppyAudio?.correct(currentRoundIndex);
       haptic([12, 34, 16]);
-      showReward();
+      gameInstructionText.textContent = PRAISE_TEXT[currentRoundIndex % PRAISE_TEXT.length];
+      // Let the child see the answer she chose before anything moves.
+      rewardTimer = window.setTimeout(showReward, FAST ? 60 : 1600);
     } else {
       button.classList.add("wrong");
       window.PoppyAudio?.miss();
@@ -905,6 +953,7 @@
 
   function showReward() {
     const round = currentRound;
+    if (!round || !roundResolved || currentScreen !== "game") return;
     const reward = round.reward;
     roundChoices.hidden = true;
     renderRewardVisual(reward.visual);
@@ -919,14 +968,21 @@
       return;
     }
     let finished = false;
-    const complete = () => {
+    let audioDone = false;
+    let minDone = false;
+    const finish = () => {
       if (finished) return;
       finished = true;
       window.clearTimeout(rewardTimer);
       if (roundResolved) advanceRound();
     };
-    window.PoppyAudio?.narrateSequence(reward.keys, complete);
-    rewardTimer = window.setTimeout(complete, 12000);
+    const maybeFinish = () => {
+      if (audioDone && minDone) finish();
+    };
+    window.PoppyAudio?.narrateSequence(reward.keys, () => { audioDone = true; maybeFinish(); });
+    // Keep the reward card up long enough to read, even when the clip is short.
+    window.setTimeout(() => { minDone = true; maybeFinish(); }, 2400);
+    rewardTimer = window.setTimeout(finish, 12000);
   }
 
   function renderRewardVisual(visual) {

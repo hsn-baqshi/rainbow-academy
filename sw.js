@@ -1,4 +1,4 @@
-const CACHE_NAME = "rainbow-academy-v1";
+const CACHE_NAME = "rainbow-academy-v2";
 const GAME_FILES = [
   "./",
   "./index.html",
@@ -141,6 +141,7 @@ const GAME_FILES = [
   "./assets/audio/land-4-intro.mp3",
   "./assets/audio/land-5-intro.mp3",
   "./assets/audio/land-complete.mp3",
+  "./assets/audio/land-locked.mp3",
   "./assets/audio/level-complete.mp3",
   "./assets/audio/level-start.mp3",
   "./assets/audio/locked.mp3",
@@ -184,6 +185,7 @@ const GAME_FILES = [
   "./assets/audio/say-Z.mp3",
   "./assets/audio/sticker-book.mp3",
   "./assets/audio/sticker-earned.mp3",
+  "./assets/audio/tap-same.mp3",
   "./assets/audio/try-again.mp3",
   "./assets/audio/welcome.mp3",
   "./assets/audio/word-say-A.mp3",
