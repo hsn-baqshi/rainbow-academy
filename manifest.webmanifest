@@ -1,0 +1,16 @@
+{
+  "name": "Princess Poppy's Rainbow Academy",
+  "short_name": "Rainbow Academy",
+  "description": "A gentle letters, numbers, and animal-learning adventure for little fingers.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8d9e4",
+  "theme_color": "#f8b8ce",
+  "categories": ["games", "kids", "education"],
+  "icons": [
+    { "src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
